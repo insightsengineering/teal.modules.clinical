@@ -4,7 +4,7 @@
 #'
 #' @inheritParams template_arguments
 #' @param method (`string`)\cr a string specifying the adjustment method. `"Kenward-Roger-Linear"` fits
-#'   the model with Kenward-Roger degrees of freedom and the linear Kenward-Roger covariance adjustment.
+#'   the model with `Kenward-Roger` degrees of freedom and the linear `Kenward-Roger` covariance adjustment.
 #' @param cor_struct (`string`)\cr a string specifying the correlation structure, defaults to
 #'   `"unstructured"`. See [tern.mmrm::build_formula()] for more options.
 #' @param weights_emmeans argument from [emmeans::emmeans()], "proportional" by default.
