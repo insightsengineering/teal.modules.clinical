@@ -35,6 +35,25 @@ testthat::test_that("template_fit_mmrm works as expected when combining combinat
   testthat::expect_snapshot(res)
 })
 
+testthat::test_that("template_fit_mmrm passes Kenward-Roger-Linear as a covariance adjustment", {
+  result <- template_fit_mmrm(
+    parentname = "adsl",
+    dataname = "adqs",
+    aval_var = "AVAL",
+    arm_var = "ARMCD",
+    ref_arm = "ARM A",
+    comp_arm = c("ARM B", "ARM C"),
+    id_var = "USUBJID",
+    visit_var = "AVISIT",
+    cov_var = c(),
+    method = "Kenward-Roger-Linear"
+  )
+
+  fit_call <- result$fit[[3]]
+  testthat::expect_identical(fit_call$method, "Kenward-Roger")
+  testthat::expect_identical(fit_call$vcov, "Kenward-Roger-Linear")
+})
+
 testthat::test_that("template_mmrm_tables works as expected", {
   result <- template_mmrm_tables(
     parentname = "ADSL",
