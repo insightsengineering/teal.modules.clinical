@@ -70,7 +70,8 @@ template_mmrm_plots(
 
 \item{conf_level}{(\code{numeric})\cr value for the confidence level within the range of (0, 1).}
 
-\item{method}{(\code{string})\cr a string specifying the adjustment method.}
+\item{method}{(\code{string})\cr a string specifying the adjustment method. \code{"Kenward-Roger-Linear"} fits
+the model with Kenward-Roger degrees of freedom and the linear Kenward-Roger covariance adjustment.}
 
 \item{cor_struct}{(\code{string})\cr a string specifying the correlation structure, defaults to
 \code{"unstructured"}. See \code{\link[tern.mmrm:build_formula]{tern.mmrm::build_formula()}} for more options.}

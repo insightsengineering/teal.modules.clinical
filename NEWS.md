@@ -3,6 +3,9 @@
 ### Enhancements
 * Added `incl_num_events_hlt` to `tm_t_events()` to optionally hide the overall total number of events row under each high-level term (#1496).
 
+### Bug fixes
+* Fixed the "Kenward-Roger-Linear" adjustment method in `tm_a_mmrm()`, which failed because it was passed to `mmrm` as a degrees of freedom method. It now uses Kenward-Roger degrees of freedom with the linear Kenward-Roger covariance adjustment (#1456).
+
 # teal.modules.clinical 0.14.0
 
 ### Enhancements
