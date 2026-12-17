@@ -578,6 +578,7 @@ tm_t_shift_by_grade <- function(label,
     arg_name = "worst_flag_indicator",
     multiple = FALSE
   )
+  assert_values_explicit(worst_flag_indicator)
   checkmate::assert_string(label)
   checkmate::assert_string(dataname)
   checkmate::assert_string(parentname)

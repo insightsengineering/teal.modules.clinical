@@ -294,6 +294,8 @@ tm_t_shift_by_arm_by_worst <- function(label,
   treatment_flag_var <- migrate_choices_selected_to_variables(treatment_flag_var)
   treatment_flag <- migrate_choices_selected_to_values(treatment_flag, multiple = FALSE)
   worst_flag <- migrate_choices_selected_to_values(worst_flag, multiple = FALSE)
+  assert_values_explicit(treatment_flag)
+  assert_values_explicit(worst_flag)
 
   checkmate::assert_string(label)
   checkmate::assert_string(dataname)

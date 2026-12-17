@@ -11,6 +11,39 @@ describe("migrate_value_choices_to_picks", {
     expect_null(output$datasets)
   })
 
+  adex <- data.frame(PARAMCD = factor(c("TDURM", "TDOSE", "DOSE", "TDURM")))
+  resolve_adex <- function(x) {
+    teal.picks::resolver(create_picks_helper(teal.picks::datasets("ADEX", "ADEX"), x), list(ADEX = adex))
+  }
+
+  it("converts a delayed value_choices() to picks resolved from data", {
+    withr::local_options(lifecycle_verbosity = "quiet")
+    output <- migrate_value_choices_to_picks(
+      choices_selected(value_choices("ADEX", "PARAMCD", "PARAM"), c("TDURM", "TDOSE"))
+    )
+    expect_null(output$datasets)
+    expect_identical(output$variables$choices, "PARAMCD")
+    expect_true(attr(output$values, "multiple"))
+    resolved <- resolve_adex(output)
+    expect_setequal(resolved$values$choices, c("DOSE", "TDOSE", "TDURM"))
+    expect_setequal(resolved$values$selected, c("TDURM", "TDOSE"))
+  })
+
+  it("selects all values for a delayed value_choices() with first_choice()", {
+    withr::local_options(lifecycle_verbosity = "quiet")
+    output <- migrate_value_choices_to_picks(choices_selected(value_choices("ADEX", "PARAMCD"), first_choice()))
+    expect_setequal(resolve_adex(output)$values$selected, c("DOSE", "TDOSE", "TDURM"))
+  })
+
+  it("errors on choices_selected() without a single var_choices column", {
+    withr::local_options(lifecycle_verbosity = "quiet")
+    expect_error(
+      migrate_value_choices_to_picks(choices_selected(value_choices("ADEX", c("PARAMCD", "PARAM")), "TDOSE")),
+      "single `var_choices` column"
+    )
+    expect_error(migrate_value_choices_to_picks(choices_selected(c("A", "B"), "A")), "single `var_choices` column")
+  })
+
   it("returns the same picks object if input is already a picks object", {
     withr::local_options(lifecycle_verbosity = "quiet")
     input <- teal.picks::picks(
@@ -184,6 +217,25 @@ describe("migrate_choices_selected_to_values", {
       migrate_choices_selected_to_values(cs),
       "Delayed.*cannot be coerced"
     )
+    cs <- choices_selected(value_choices("ADSL", "SEX", subset = function(data) "F"), "F")
+    expect_error(migrate_choices_selected_to_values(cs), "subset")
+    cs <- choices_selected(value_choices("ADSL", "SEX"), value_choices("ADSL", "SEX", subset = function(data) "F"))
+    expect_error(migrate_choices_selected_to_values(cs), "Unsupported `selected`")
+  })
+
+  it("converts a delayed value_choices() to values resolved from data", {
+    lifecycle::expect_deprecated(
+      output <- migrate_choices_selected_to_values(choices_selected(value_choices("ADSL", "SEX"), c("F", "F")))
+    )
+    expect_true(is.function(output$choices))
+    expect_identical(output$selected, "F")
+    expect_false(attr(output, "multiple"))
+
+    withr::local_options(lifecycle_verbosity = "quiet")
+    cs <- choices_selected(value_choices("ADSL", "AGE"), character(0))
+    expect_null(migrate_choices_selected_to_values(cs)$selected)
+    cs <- choices_selected(value_choices("ADSL", "AGE"), 30)
+    expect_identical(migrate_choices_selected_to_values(cs)$selected, 30)
   })
 
   it("errors when input is not a picks or choices_selected object", {
@@ -191,6 +243,14 @@ describe("migrate_choices_selected_to_values", {
       migrate_choices_selected_to_values("something else"),
       class = "error"
     )
+  })
+})
+
+describe("assert_values_explicit", {
+  it("errors only on values with choices resolved from data", {
+    expect_silent(assert_values_explicit(teal.picks::values("Y", "Y")))
+    flag <- teal.picks::values(selected = "Y")
+    expect_error(assert_values_explicit(flag), "`flag` requires explicit choices")
   })
 })
 

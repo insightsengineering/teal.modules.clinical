@@ -88,6 +88,9 @@ migrate_choices_selected_to_values <- function(x, # nolint: object_length_linter
         "Support for legacy `teal.transform::choices_selected()` is deprecated."
       )
     )
+    if (inherits(x$choices, "delayed_value_choices")) {
+      return(.delayed_choices_selected_to_values(x, multiple = multiple, arg_name = arg_name))
+    }
     if (is.null(x$choices) || inherits(x$choices, "delayed_data")) {
       stop(
         "Delayed `choices_selected` objects cannot be coerced automatically; ",
@@ -105,6 +108,69 @@ migrate_choices_selected_to_values <- function(x, # nolint: object_length_linter
   }
   checkmate::assert_class(x, "values", .var.name = arg_name)
   x
+}
+
+#' Convert `choices_selected` wrapping a delayed `value_choices()` to [`teal.picks::values()`]
+#'
+#' Value levels are resolved by `teal.picks` from the data at runtime (all non-missing values of
+#' the column). `selected` may be an atomic vector, `NULL` (nothing selected), or the delayed
+#' `value_choices()` that `choices_selected()` produces for e.g. [`teal.transform::first_choice()`].
+#'
+#' @inheritParams migrate_choices_selected_to_values
+#' @param x (`choices_selected`) whose `choices` is a `delayed_value_choices` object.
+#'
+#' @keywords internal
+#' @noRd
+.delayed_choices_selected_to_values <- function(x, multiple = NULL, arg_name = "x") { # nolint: object_length_linter.
+  if (!is.null(x$choices$subset)) {
+    stop(
+      sprintf("Delayed `value_choices()` with `subset` cannot be converted automatically for %s; ", arg_name),
+      "specify `teal.picks::values()` explicitly.",
+      call. = FALSE
+    )
+  }
+
+  fixed <- isTRUE(x$fixed)
+  selected <- x$selected
+  if (is.null(selected) || is.atomic(selected)) {
+    selected <- if (length(selected)) unique(unname(selected))
+    return(
+      teal.picks::values(
+        selected = selected,
+        multiple = multiple %||% (length(selected) > 1L),
+        fixed = fixed
+      )
+    )
+  }
+  # `first_choice()`, `all_choices()`, ... on a delayed `value_choices()` return the object itself (all values).
+  if (inherits(selected, "delayed_value_choices") && is.null(selected$subset)) {
+    return(teal.picks::values(multiple = multiple %||% TRUE, fixed = fixed))
+  }
+  stop(
+    sprintf("Unsupported `selected` in delayed `choices_selected` for %s; ", arg_name),
+    "specify `teal.picks::values()` explicitly.",
+    call. = FALSE
+  )
+}
+
+#' Assert that a [`teal.picks::values()`] pick has explicit choices
+#'
+#' For module arguments shown in a plain select input, whose choices cannot be resolved from data.
+#'
+#' @param x ([`teal.picks::values()`]) object.
+#' @param arg_name optional (`character(1)`) argument name.
+#'
+#' @keywords internal
+#' @noRd
+assert_values_explicit <- function(x, arg_name = checkmate::vname(x)) {
+  if (!is.atomic(x$choices)) {
+    stop(
+      sprintf("`%s` requires explicit choices, e.g. `teal.picks::values(\"Y\", \"Y\")`; ", arg_name),
+      "choices resolved from data (e.g. delayed `value_choices()`) are not supported.",
+      call. = FALSE
+    )
+  }
+  invisible(x)
 }
 
 #' Coerce legacy `choices_selected`-based specs to `picks` with deprecation
@@ -140,11 +206,15 @@ migrate_value_choices_to_picks <- function(x, # nolint: object_length_linter.
 
   if (inherits(x, "choices_selected")) {
     values <- migrate_choices_selected_to_values(x, multiple = multiple, arg_name = arg_name)
-    variable_name <- attr(x$choices, "var_choices", exact = TRUE)
-    if (inherits(x, "choices_selected") && is.null(variable_name)) {
+    variable_name <- if (inherits(x$choices, "delayed_value_choices")) {
+      x$choices$var_choices
+    } else {
+      attr(x$choices, "var_choices", exact = TRUE)
+    }
+    if (!checkmate::test_string(variable_name)) {
       stop(
         sprintf("When using choices_selected for %s", arg_name),
-        " it should have 'var_choices' attribute specifying variable choices.",
+        " it should be created with `value_choices()` and a single `var_choices` column.",
         " Cannot convert to picks object without this information.",
         call. = FALSE
       )
