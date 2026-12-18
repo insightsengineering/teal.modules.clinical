@@ -360,7 +360,6 @@ tm_t_abnormality_by_worst_grade <- function(label, # nolint: object_length.
   worst_high_flag_var <- migrate_choices_selected_to_variables(worst_high_flag_var)
   worst_low_flag_var <- migrate_choices_selected_to_variables(worst_low_flag_var)
   worst_flag_indicator <- migrate_choices_selected_to_values(worst_flag_indicator)
-  assert_values_explicit(worst_flag_indicator)
 
   checkmate::assert_string(label)
   checkmate::assert_string(dataname)

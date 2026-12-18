@@ -290,7 +290,6 @@ tm_t_shift_by_arm <- function(label,
   baseline_var <- migrate_choices_selected_to_variables(baseline_var)
   treatment_flag_var <- migrate_choices_selected_to_variables(treatment_flag_var)
   treatment_flag <- migrate_choices_selected_to_values(treatment_flag)
-  assert_values_explicit(treatment_flag)
   checkmate::assert_string(label)
   checkmate::assert_string(dataname)
   checkmate::assert_string(parentname)

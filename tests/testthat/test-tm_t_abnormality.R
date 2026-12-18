@@ -78,21 +78,3 @@ testthat::test_that("template_abnormality generates correct expressions with mul
   res <- testthat::expect_silent(result)
   testthat::expect_snapshot(res)
 })
-
-testthat::test_that("tm_t_abnormality resolves a delayed value_choices() for treatment_flag from data", {
-  withr::local_options(lifecycle_verbosity = "quiet")
-  mod <- tm_t_abnormality(
-    label = "Abnormality",
-    dataname = "ADLB",
-    arm_var = teal.picks::variables("ARM"),
-    by_vars = teal.picks::variables("PARAM", multiple = TRUE),
-    grade = teal.picks::variables("ANRIND"),
-    treatment_flag = choices_selected(value_choices("ADLB", "ONTRTFL"), "Y")
-  )
-  resolved <- teal.picks::resolver(
-    mod$server_args$treatment_flag_var,
-    list(ADLB = data.frame(ONTRTFL = c("Y", "N", "Y")))
-  )
-  testthat::expect_setequal(resolved$values$choices, c("Y", "N"))
-  testthat::expect_identical(resolved$values$selected, "Y")
-})
