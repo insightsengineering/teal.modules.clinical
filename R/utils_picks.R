@@ -142,9 +142,6 @@ migrate_value_choices_to_picks <- function(x, # nolint: object_length_linter.
     if (inherits(x$choices, "delayed_value_choices")) {
       return(.delayed_value_choices_to_picks(x, multiple = multiple, arg_name = arg_name))
     }
-    if (inherits(x$choices, "delayed_value_choices")) {
-      return(.delayed_value_choices_to_picks(x, multiple = multiple, arg_name = arg_name))
-    }
     values <- migrate_choices_selected_to_values(x, multiple = multiple, arg_name = arg_name)
     variable_name <- attr(x$choices, "var_choices", exact = TRUE)
     if (inherits(x, "choices_selected") && is.null(variable_name)) {
