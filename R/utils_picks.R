@@ -140,7 +140,7 @@ migrate_value_choices_to_picks <- function(x, # nolint: object_length_linter.
 
   if (inherits(x, "choices_selected")) {
     if (inherits(x$choices, "delayed_value_choices")) {
-      return(.delayed_value_choices_to_picks(x, multiple = multiple, arg_name = arg_name))
+      return(.delayed_value_choices_to_picks(x, multiple = multiple))
     }
     values <- migrate_choices_selected_to_values(x, multiple = multiple, arg_name = arg_name)
     variable_name <- attr(x$choices, "var_choices", exact = TRUE)
@@ -190,69 +190,35 @@ migrate_value_choices_to_picks <- function(x, # nolint: object_length_linter.
 #'
 #' @keywords internal
 #' @noRd
-.delayed_value_choices_to_picks <- function(x, multiple = NULL, arg_name = "x") { # nolint: object_length_linter.
-  lifecycle::deprecate_warn(
-    when = "0.13.0",
-    what = I(paste0("`", arg_name, "`")),
-    details = paste(
-      "Pass `teal.picks::picks()`.",
-      "Support for legacy `teal.transform::choices_selected()` is deprecated."
-    )
-  )
+.delayed_value_choices_to_picks <- function(x, multiple = NULL) { # nolint: object_length_linter.
   vc <- x$choices
-  selected <- x$selected
-  # `first_choice()`, `all_choices()`, ... on a delayed `value_choices()` return the object itself.
-  delayed_selected <- inherits(selected, "delayed_value_choices")
-  if (!checkmate::test_string(vc$var_choices)) {
-    stop(
-      sprintf("Delayed `value_choices()` for %s must have a single `var_choices` column; ", arg_name),
-      "specify `teal.picks::picks()` explicitly.",
-      call. = FALSE
-    )
-  }
-  if (!is.null(selected) && !is.atomic(selected) && !delayed_selected) {
-    stop(
-      sprintf("Unsupported `selected` in delayed `choices_selected` for %s; ", arg_name),
-      "specify `teal.picks::picks()` explicitly.",
-      call. = FALSE
-    )
+  vars <- vc$var_choices
+  to_picks_values <- function(v) {
+    if (length(vars) == 1L || is.null(v)) {
+      return(v)
+    }
+    vapply(strsplit(v, vc$sep, fixed = TRUE), toString, character(1), USE.NAMES = FALSE)
   }
 
-  values_args <- list(fixed = isTRUE(x$fixed))
-  if (is.function(vc$subset)) {
-    values_args$choices <- .value_choices_subset_to_fun(vc$subset, vc$var_choices)
-  } else if (!is.null(vc$subset)) {
-    values_args$choices <- vc$subset
-  }
-  if (delayed_selected) {
-    if (!is.null(selected$subset)) {
-      values_args$selected <- .value_choices_subset_to_fun(selected$subset, vc$var_choices)
-    }
-    values_args$multiple <- multiple %||% TRUE
+  selected <- if (inherits(x$selected, "delayed_value_choices")) {
+    function(x) !is.na(x)
   } else {
-    selected <- if (length(selected)) unique(unname(selected))
-    values_args["selected"] <- list(selected)
-    values_args$multiple <- multiple %||% (length(selected) > 1L)
+    to_picks_values(x$selected)
+  }
+  values_args <- list(selected = selected, multiple = multiple %||% (length(selected) > 1L), fixed = x$fixed)
+  values_args[["choices"]] <- if (is.function(vc$subset)) {
+    structure(
+      function(x) x[x %in% vc$subset(stats::setNames(data.frame(x), vars))],
+      class = "des-delayed"
+    )
+  } else {
+    to_picks_values(vc$subset)
   }
 
   teal.picks::picks(
     teal.picks::datasets(vc$data, vc$data),
-    teal.picks::variables(vc$var_choices, vc$var_choices),
+    teal.picks::variables(vars, vars, fixed = TRUE),
     do.call(teal.picks::values, values_args)
-  )
-}
-
-#' Use a `value_choices()` `subset` as [`teal.picks::values()`] choices
-#'
-#' @param subset (`function`) `subset` of a delayed `value_choices()`.
-#' @param var (`character(1)`) column name.
-#'
-#' @keywords internal
-#' @noRd
-.value_choices_subset_to_fun <- function(subset, var) { # nolint: object_length_linter.
-  structure(
-    function(x) x[x %in% subset(stats::setNames(data.frame(x), var))],
-    class = "des-delayed"
   )
 }
 
