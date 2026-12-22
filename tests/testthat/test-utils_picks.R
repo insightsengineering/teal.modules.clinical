@@ -12,9 +12,9 @@ describe("migrate_value_choices_to_picks", {
   })
 
   it("converts a delayed value_choices() to complete picks resolved from data", {
-    lifecycle::expect_deprecated(
+    expect_no_warning(
       output <- migrate_value_choices_to_picks(
-        choices_selected(value_choices("ADLB", "PARAMCD", "PARAM"), c("ALT", "CRP", "CRP"))
+        choices_selected(value_choices("ADLB", "PARAMCD", "PARAM"), c("ALT", "CRP"))
       )
     )
     expect_silent(teal.picks::assert_picks(output))
@@ -28,12 +28,11 @@ describe("migrate_value_choices_to_picks", {
   })
 
   it("keeps a function or character subset of a delayed value_choices()", {
-    withr::local_options(lifecycle_verbosity = "quiet")
     cs <- choices_selected(
       value_choices("ADLB", "PARAMCD", subset = function(data) levels(data$PARAMCD)[2:3]),
-      first_choice()
+      "CRP"
     )
-    resolved <- teal.picks::resolver(migrate_value_choices_to_picks(cs, multiple = FALSE), list(ADLB = tmc_ex_adlb))
+    resolved <- teal.picks::resolver(migrate_value_choices_to_picks(cs), list(ADLB = tmc_ex_adlb))
     expect_setequal(resolved$values$choices, c("CRP", "IGA"))
     expect_identical(as.character(resolved$values$selected), "CRP")
 
@@ -43,8 +42,14 @@ describe("migrate_value_choices_to_picks", {
     expect_identical(resolved$values$selected, "IGA")
   })
 
+  it("offers only values present in filtered data for a subset function", {
+    cs <- choices_selected(value_choices("ADLB", "PARAMCD", subset = function(data) levels(data$PARAMCD)), "ALT")
+    adlb_filtered <- tmc_ex_adlb[tmc_ex_adlb$PARAMCD != "CRP", ]
+    resolved <- teal.picks::resolver(migrate_value_choices_to_picks(cs), list(ADLB = adlb_filtered))
+    expect_setequal(resolved$values$choices, c("ALT", "IGA"))
+  })
+
   it("keeps nothing selected for a delayed value_choices() with default selected", {
-    withr::local_options(lifecycle_verbosity = "quiet")
     output <- migrate_value_choices_to_picks(choices_selected(value_choices("ADLB", "PARAMCD")))
     expect_null(output$values$selected)
     resolved <- teal.picks::resolver(output, list(ADLB = tmc_ex_adlb))
@@ -52,12 +57,25 @@ describe("migrate_value_choices_to_picks", {
     expect_length(resolved$values$selected, 0L)
   })
 
-  it("errors on a delayed value_choices() with several var_choices columns", {
-    withr::local_options(lifecycle_verbosity = "quiet")
-    expect_error(
-      migrate_value_choices_to_picks(choices_selected(value_choices("ADLB", c("PARAMCD", "AVISIT")), "ALT")),
-      "single `var_choices` column"
+  it("selects all values for a delayed value_choices() with all_choices()", {
+    output <- migrate_value_choices_to_picks(
+      choices_selected(value_choices("ADLB", "PARAMCD", "PARAM"), all_choices()),
+      multiple = TRUE
     )
+    resolved <- teal.picks::resolver(output, list(ADLB = tmc_ex_adlb))
+    expect_setequal(resolved$values$selected, levels(tmc_ex_adlb$PARAMCD))
+  })
+
+  it("converts a delayed value_choices() with several var_choices columns", {
+    output <- migrate_value_choices_to_picks(
+      choices_selected(value_choices("ADLB", c("PARAMCD", "AVISIT"), c("PARAM", "AVISIT")), "ALT - BASELINE")
+    )
+    expect_identical(output$variables$choices, c("PARAMCD", "AVISIT"))
+    expect_true(attr(output$variables, "fixed"))
+    expect_identical(output$values$selected, "ALT, BASELINE")
+    resolved <- teal.picks::resolver(output, list(ADLB = tmc_ex_adlb))
+    expect_identical(resolved$variables$selected, c("PARAMCD", "AVISIT"))
+    expect_identical(unname(resolved$values$selected), "ALT, BASELINE")
   })
 
   it("returns the same picks object if input is already a picks object", {
