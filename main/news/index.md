@@ -1,6 +1,6 @@
 # Changelog
 
-## teal.modules.clinical 0.14.0.9003
+## teal.modules.clinical 0.14.0.9004
 
 #### Enhancements
 
@@ -9,6 +9,13 @@
   to optionally hide the overall total number of events row under each
   high-level term
   ([\#1496](https://github.com/insightsengineering/teal.modules.clinical/issues/1496)).
+
+#### Bug Fixes
+
+- Fixed conversion of `choices_selected()` with delayed
+  `value_choices()` (dataset given as a string, e.g. for `paramcd`) to
+  [`teal.picks::picks()`](https://rdrr.io/pkg/teal.picks/man/picks.html)
+  ([\#1555](https://github.com/insightsengineering/teal.modules.clinical/issues/1555)).
 
 ## teal.modules.clinical 0.14.0
 
