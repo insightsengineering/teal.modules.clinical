@@ -139,6 +139,9 @@ migrate_value_choices_to_picks <- function(x, # nolint: object_length_linter.
   }
 
   if (inherits(x, "choices_selected")) {
+    if (inherits(x$choices, "delayed_value_choices")) {
+      return(.delayed_value_choices_to_picks(x, multiple = multiple))
+    }
     values <- migrate_choices_selected_to_values(x, multiple = multiple, arg_name = arg_name)
     variable_name <- attr(x$choices, "var_choices", exact = TRUE)
     if (inherits(x, "choices_selected") && is.null(variable_name)) {
@@ -178,6 +181,45 @@ migrate_value_choices_to_picks <- function(x, # nolint: object_length_linter.
       call. = FALSE
     )
   }
+}
+
+#' Convert `choices_selected` with a delayed `value_choices()` to [`teal.picks::picks()`]
+#'
+#' @inheritParams migrate_value_choices_to_picks
+#' @param x (`choices_selected`) whose `choices` is a `delayed_value_choices` object.
+#'
+#' @keywords internal
+#' @noRd
+.delayed_value_choices_to_picks <- function(x, multiple = NULL) { # nolint: object_length_linter.
+  vc <- x$choices
+  vars <- vc$var_choices
+  to_picks_values <- function(v) {
+    if (length(vars) == 1L || is.null(v)) {
+      return(v)
+    }
+    vapply(strsplit(v, vc$sep, fixed = TRUE), toString, character(1), USE.NAMES = FALSE)
+  }
+
+  selected <- if (inherits(x$selected, "delayed_value_choices")) {
+    function(x) !is.na(x)
+  } else {
+    to_picks_values(x$selected)
+  }
+  values_args <- list(selected = selected, multiple = multiple %||% (length(selected) > 1L), fixed = x$fixed)
+  values_args[["choices"]] <- if (is.function(vc$subset)) {
+    structure(
+      function(x) x[x %in% vc$subset(stats::setNames(data.frame(x), vars))],
+      class = "des-delayed"
+    )
+  } else {
+    to_picks_values(vc$subset)
+  }
+
+  teal.picks::picks(
+    teal.picks::datasets(vc$data, vc$data),
+    teal.picks::variables(vars, vars, fixed = TRUE),
+    do.call(teal.picks::values, values_args)
+  )
 }
 
 #' Supports the creation of picks object that does not override a dataset if already exists

@@ -167,3 +167,17 @@ testthat::describe("template_summary_by rtables output for different statistics"
     )
   })
 })
+
+test_that("tm_t_summary_by accepts a delayed value_choices() for paramcd (#1555)", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  expect_no_error(
+    tm_t_summary_by(
+      label = "Summary by Row Groups Table",
+      dataname = "ADLB",
+      arm_var = choices_selected(c("ARM", "ARMCD"), "ARM"),
+      by_vars = choices_selected("AVISIT", "AVISIT"),
+      summarize_vars = choices_selected("AVAL", "AVAL"),
+      paramcd = choices_selected(value_choices("ADLB", "PARAMCD", "PARAM"), "ALT")
+    )
+  )
+})
