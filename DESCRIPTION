@@ -1,7 +1,7 @@
 Package: teal.modules.clinical
 Title: 'teal' Modules for Standard Clinical Outputs
-Version: 0.14.0.9002
-Date: 2026-10-28
+Version: 0.14.0.9004
+Date: 2026-12-22
 Authors@R: c(
     person("Dony", "Unardi", , "unardid@gene.com", role = c("aut", "cre")),
     person("Joe", "Zhu", , "joe.zhu@roche.com", role = "aut",
@@ -103,7 +103,7 @@ Config/Needs/verdepcheck: insightsengineering/teal,
     rstudio/shinytest2, r-lib/styler, r-lib/testthat, r-lib/tidyselect,
     r-lib/withr
 Config/Needs/website: insightsengineering/nesttemplate
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
 Encoding: UTF-8
 Language: en-US
