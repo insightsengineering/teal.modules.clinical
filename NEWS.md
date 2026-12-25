@@ -5,6 +5,7 @@
 
 ### Bug Fixes
 * Fixed conversion of `choices_selected()` with delayed `value_choices()` (dataset given as a string, e.g. for `paramcd`) to `teal.picks::picks()` (#1555).
+* Fixed the `"Kenward-Roger-Linear"` adjustment method in `tm_a_mmrm()`, which failed because it was passed to `mmrm` as a degrees of freedom method. It now uses `Kenward-Roger` degrees of freedom with the linear `Kenward-Roger` covariance adjustment (#1456).
 
 # teal.modules.clinical 0.14.0
 

@@ -3,7 +3,8 @@
 #' Creates a valid expression to generate analysis tables and plots for Mixed Model Repeated Measurements.
 #'
 #' @inheritParams template_arguments
-#' @param method (`string`)\cr a string specifying the adjustment method.
+#' @param method (`string`)\cr a string specifying the adjustment method. `"Kenward-Roger-Linear"` fits
+#'   the model with `Kenward-Roger` degrees of freedom and the linear `Kenward-Roger` covariance adjustment.
 #' @param cor_struct (`string`)\cr a string specifying the correlation structure, defaults to
 #'   `"unstructured"`. See [tern.mmrm::build_formula()] for more options.
 #' @param weights_emmeans argument from [emmeans::emmeans()], "proportional" by default.
@@ -131,8 +132,10 @@ template_fit_mmrm <- function(parentname,
       visit_var = visit_var
     )
   )
-  y$fit <- substitute(
-    expr = fit <- tern.mmrm::fit_mmrm(
+  # In mmrm, Kenward-Roger-Linear is a covariance adjustment used with Kenward-Roger degrees of freedom.
+  kr_linear <- identical(method, "Kenward-Roger-Linear")
+  fit_call <- substitute(
+    expr = tern.mmrm::fit_mmrm(
       vars = vars,
       data = anl,
       conf_level = conf_level,
@@ -144,12 +147,14 @@ template_fit_mmrm <- function(parentname,
     env = list(
       vars = vars,
       conf_level = conf_level,
-      method = method,
+      method = if (kr_linear) "Kenward-Roger" else method,
       cor_struct = cor_struct,
       weights_emmeans = weights_emmeans,
       parallel = parallel
     )
   )
+  if (kr_linear) fit_call$vcov <- "Kenward-Roger-Linear"
+  y$fit <- substitute(expr = fit <- fit_call, env = list(fit_call = fit_call))
 
   y
 }
